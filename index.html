@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GA Alano and Sons Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #14171f;
+    --card: #1b1f2a;
+    --border: #2a2f3e;
+    --accent: #f0c040;
+    --accent2: #4af0a0;
+    --text: #e8eaf0;
+    --muted: #6b7191;
+    --input-bg: #0d0f14;
+    --radius: 12px;
+    --glow: 0 0 24px rgba(240,192,64,0.18);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(240,192,64,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240,192,64,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 540px;
+  }
+
+  .header { margin-bottom: 1.8rem; }
+  .header .tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.2rem;
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .header h1 span { color: var(--accent); }
+  .header p {
+    margin-top: 0.6rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 30px; right: 30px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.6;
+  }
+
+  /* Dropdowns row */
+  .dropdowns-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .field label {
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  select, input[type="text"], input[type="date"] {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    padding: 0.75rem 1rem;
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.6) sepia(1) saturate(3) hue-rotate(5deg);
+    cursor: pointer;
+  }
+
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    pointer-events: none;
+    font-size: 0.8rem;
+  }
+
+  select:focus, input[type="text"]:focus, input[type="date"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(240,192,64,0.12);
+  }
+
+  select option { background: var(--card); color: var(--text); }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0;
+  }
+
+  /* Date range */
+  .date-range-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .day-count-pill {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(240,192,64,0.08);
+    border: 1px solid rgba(240,192,64,0.2);
+    border-radius: 8px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.75rem;
+    color: var(--accent);
+    margin-top: 0.2rem;
+    margin-bottom: 1rem;
+  }
+  .day-count-pill.visible { display: flex; }
+
+  /* Conditional date block */
+  .date-block {
+    display: none;
+    animation: slideIn 0.3s ease;
+  }
+  .date-block.visible { display: block; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Amount */
+  .amount-field { margin-bottom: 1.5rem; }
+  .amount-wrap { position: relative; }
+  .amount-wrap .currency {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    font-size: 0.85rem;
+    pointer-events: none;
+  }
+  .amount-wrap input { padding-left: 2.2rem; }
+
+  /* Button */
+  .btn-calc {
+    width: 100%;
+    padding: 0.9rem;
+    background: var(--accent);
+    color: #0d0f14;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+  }
+  .btn-calc:hover { background: #f5d060; box-shadow: var(--glow); transform: translateY(-1px); }
+  .btn-calc:active { transform: translateY(0); }
+
+  /* Result */
+  .result-panel {
+    display: none;
+    margin-top: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    animation: fadeUp 0.35s ease;
+  }
+  .result-panel.visible { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .result-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    color: var(--accent2);
+    letter-spacing: -0.02em;
+    word-break: break-all;
+  }
+  .result-formula {
+    margin-top: 0.8rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 2;
+    border-top: 1px solid var(--border);
+    padding-top: 0.8rem;
+  }
+  .result-formula .hl { color: var(--accent); }
+  .result-formula .step { display: block; }
+
+  /* Error */
+  .error-msg {
+    display: none;
+    font-size: 0.75rem;
+    color: #f06060;
+    margin-top: 0.3rem;
+  }
+  .error-msg.visible { display: block; }
+
+  .footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="header">
+    <span class="tag">// Finance Tool</span>
+    <h1><span style="color:#e03030;">GA</span> Alano & Sons InterestCalculator</h1>
+    <p>Compute interest with precision rounding.</p>
+  </div>
+
+  <div class="card">
+
+    <!-- Dropdowns -->
+    <div class="dropdowns-row">
+      <div class="field">
+        <label>Interest Rate</label>
+        <div class="select-wrap">
+          <select id="inc-interest">
+            <option value="0.0175" selected>1.75%</option>
+            <option value="0.03">3%</option>
+            <option value="0.05">5%</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Term</label>
+        <div class="select-wrap">
+          <select id="inc-period" onchange="onPeriodChange()">
+            <option value="monthly">Monthly</option>
+            <option value="15days">Every 15 Days</option>
+            <option value="daily">Daily</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Date range (Daily only) -->
+    <div class="date-block" id="date-block">
+      <div class="date-range-row">
+        <div class="field">
+          <label>Start Date</label>
+          <input type="date" id="date-start" onchange="onDatesChange()">
+        </div>
+        <div class="field">
+          <label>End Date</label>
+          <input type="date" id="date-end" onchange="onDatesChange()">
+        </div>
+      </div>
+      <div class="day-count-pill" id="day-pill">
+        📅 <span id="date-summary">—</span>
+      </div>
+      <span class="error-msg" id="date-error">End date must be after start date.</span>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Amount -->
+    <div class="field amount-field">
+      <label>Principal Amount</label>
+      <div class="amount-wrap">
+        <span class="currency">₱</span>
+        <input type="text" id="inc-amount" placeholder="0.00" inputmode="decimal" oninput="formatAmountInput(this)">
+      </div>
+      <span class="error-msg" id="amount-error">Please enter a valid amount.</span>
+    </div>
+
+    <button class="btn-calc" onclick="calculate()">Calculate Interest →</button>
+
+    <div class="result-panel" id="result-panel">
+      <div class="result-label">Interest Amount</div>
+      <div class="result-value" id="result-value">—</div>
+      <div class="result-formula" id="result-formula"></div>
+    </div>
+
+  </div>
+
+  <div class="footer">PRECISION · ROUNDING · 2 DECIMAL PLACES</div>
+</div>
+
+<script>
+  // ── Utilities ────────────────────────────────────────────────────────────────
+
+  function fmt(n) {
+    return (Math.round(n * 100) / 100).toLocaleString('en-PH', {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
+    });
+  }
+
+  function r2(n) { return Math.round(n * 100) / 100; }
+
+  function getRaw(el) { return parseFloat(el.value.replace(/,/g, '')); }
+
+  function formatAmountInput(el) {
+    let raw = el.value.replace(/,/g, '').replace(/[^\d.]/g, '');
+    const parts = raw.split('.');
+    if (parts.length > 2) raw = parts[0] + '.' + parts.slice(1).join('');
+    const intPart = (parts[0] || '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const decPart = parts[1] !== undefined ? '.' + parts[1] : '';
+    const cursorFromRight = el.value.length - el.selectionStart;
+    el.value = intPart + decPart;
+    const newPos = Math.max(0, el.value.length - cursorFromRight);
+    el.setSelectionRange(newPos, newPos);
+  }
+
+  function daysBetween(startStr, endStr) {
+    const s = new Date(startStr + 'T00:00:00');
+    const e = new Date(endStr   + 'T00:00:00');
+    return Math.round((e - s) / (1000 * 60 * 60 * 24));
+  }
+
+  // Split into full calendar months + remaining days
+  function splitMonthsDays(startStr, endStr) {
+    const start = new Date(startStr + 'T00:00:00');
+    const end   = new Date(endStr   + 'T00:00:00');
+    let months = 0;
+    while (true) {
+      const next = new Date(start);
+      next.setMonth(start.getMonth() + months + 1);
+      if (next <= end) { months++; }
+      else break;
+    }
+    const cur = new Date(start);
+    cur.setMonth(start.getMonth() + months);
+    const remDays = Math.round((end - cur) / (1000 * 60 * 60 * 24));
+    return { months, remDays };
+  }
+
+  function h(txt) { return `<span class="hl">${txt}</span>`; }
+
+  // ── UI Events ────────────────────────────────────────────────────────────────
+
+  function onPeriodChange() {
+    const period = document.getElementById('inc-period').value;
+    const block  = document.getElementById('date-block');
+    const pill   = document.getElementById('day-pill');
+
+    if (period === 'daily') {
+      block.classList.add('visible');
+    } else {
+      block.classList.remove('visible');
+      pill.classList.remove('visible');
+      document.getElementById('date-start').value = '';
+      document.getElementById('date-end').value   = '';
+    }
+    document.getElementById('result-panel').classList.remove('visible');
+  }
+
+  function onDatesChange() {
+    const s   = document.getElementById('date-start').value;
+    const e   = document.getElementById('date-end').value;
+    const pill = document.getElementById('day-pill');
+    const sum  = document.getElementById('date-summary');
+    const err  = document.getElementById('date-error');
+
+    if (s && e) {
+      const total = daysBetween(s, e);
+      if (total <= 0) {
+        pill.classList.remove('visible');
+        err.classList.add('visible');
+        return;
+      }
+      err.classList.remove('visible');
+      pill.classList.add('visible');
+
+      const { months, remDays } = splitMonthsDays(s, e);
+      if (months > 0 && remDays > 0) {
+        sum.textContent = `${months} month${months !== 1 ? 's' : ''} + ${remDays} day${remDays !== 1 ? 's' : ''}`;
+      } else if (months > 0) {
+        sum.textContent = `${months} month${months !== 1 ? 's' : ''} (exactly)`;
+      } else {
+        sum.textContent = `${total} day${total !== 1 ? 's' : ''}`;
+      }
+    }
+  }
+
+  // ── Calculation ───────────────────────────────────────────────────────────────
+
+  function calculate() {
+    let valid = true;
+
+    // Validate amount
+    const amtEl  = document.getElementById('inc-amount');
+    const amount = getRaw(amtEl);
+    const amtErr = document.getElementById('amount-error');
+    if (!amtEl.value || isNaN(amount) || amount <= 0) {
+      amtErr.classList.add('visible'); valid = false;
+    } else { amtErr.classList.remove('visible'); }
+
+    const period = document.getElementById('inc-period').value;
+    const rate   = parseFloat(document.getElementById('inc-interest').value);
+    const rPct   = (rate * 100) + '%';
+
+    // Validate dates for daily
+    let startStr = '', endStr = '';
+    if (period === 'daily') {
+      startStr = document.getElementById('date-start').value;
+      endStr   = document.getElementById('date-end').value;
+      const dateErr = document.getElementById('date-error');
+      if (!startStr || !endStr || daysBetween(startStr, endStr) <= 0) {
+        dateErr.classList.add('visible'); valid = false;
+      } else { dateErr.classList.remove('visible'); }
+    }
+
+    if (!valid) return;
+
+    let interest = 0, formula = '';
+
+    if (period === 'monthly') {
+      // amount × rate → round off
+      interest = r2(amount * rate);
+      formula  = `<span class="step">${h(fmt(amount))} × ${h(rPct)} = ${h(fmt(interest))}</span>`;
+
+    } else if (period === '15days') {
+      // (amount × rate) ÷ 2 → round off
+      interest = r2((amount * rate) / 2);
+      formula  = `<span class="step">${h(fmt(amount))} × ${h(rPct)} ÷ 2 = ${h(fmt(interest))}</span>`;
+
+    } else {
+      // Daily: split date range into full months + remaining days
+      // Part 1: amount × rate → round off → × months
+      // Part 2: amount × rate ÷ 30 → round off → × remaining days
+      // Total = Part 1 + Part 2 → round off
+      const { months, remDays } = splitMonthsDays(startStr, endStr);
+      const totalDays = daysBetween(startStr, endStr);
+
+      if (months > 0 && remDays > 0) {
+        // Has both full months and leftover days
+        const baseMonthly = r2(amount * rate);
+        const part1       = r2(baseMonthly * months);
+
+        const dailyRate   = r2((amount * rate) / 30);
+        const part2       = r2(dailyRate * remDays);
+
+        interest = r2(part1 + part2);
+
+        formula =
+          `<span class="step">Part 1 base: ${h(fmt(amount))} × ${h(rPct)} = ${h(fmt(baseMonthly))}</span>` +
+          `<span class="step">Part 1 (${h(months + ' month' + (months !== 1 ? 's' : ''))}): ${h(fmt(baseMonthly))} × ${h(months)} = ${h(fmt(part1))}</span>` +
+          `<span class="step">Part 2 daily rate: ${h(fmt(amount))} × ${h(rPct)} ÷ 30 = ${h(fmt(dailyRate))}</span>` +
+          `<span class="step">Part 2 (${h(remDays + ' day' + (remDays !== 1 ? 's' : ''))}): ${h(fmt(dailyRate))} × ${h(remDays)} = ${h(fmt(part2))}</span>` +
+          `<span class="step">Total: ${h(fmt(part1))} + ${h(fmt(part2))} = ${h(fmt(interest))}</span>`;
+
+      } else if (months > 0) {
+        // Exact full months, no leftover days
+        const baseMonthly = r2(amount * rate);
+        interest = r2(baseMonthly * months);
+
+        formula =
+          `<span class="step">Base: ${h(fmt(amount))} × ${h(rPct)} = ${h(fmt(baseMonthly))}</span>` +
+          `<span class="step">Total (${h(months + ' month' + (months !== 1 ? 's' : ''))}): ${h(fmt(baseMonthly))} × ${h(months)} = ${h(fmt(interest))}</span>`;
+
+      } else {
+        // Less than 1 month — days only
+        const dailyRate = r2((amount * rate) / 30);
+        interest = r2(dailyRate * totalDays);
+
+        formula =
+          `<span class="step">Daily rate: ${h(fmt(amount))} × ${h(rPct)} ÷ 30 = ${h(fmt(dailyRate))}</span>` +
+          `<span class="step">Total (${h(totalDays + ' day' + (totalDays !== 1 ? 's' : ''))}): ${h(fmt(dailyRate))} × ${h(totalDays)} = ${h(fmt(interest))}</span>`;
+      }
+    }
+
+    document.getElementById('result-value').textContent = '₱ ' + fmt(interest);
+    document.getElementById('result-formula').innerHTML = formula;
+    document.getElementById('result-panel').classList.add('visible');
+  }
+
+  // Enter key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculate();
+  });
+</script>
+</body>
+</html>
